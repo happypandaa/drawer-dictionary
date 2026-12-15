@@ -229,7 +229,6 @@ export default function App() {
               <Icon name="back" size={14} />返回原句
             </button>}
             <div className="row tight">
-              <span className={speech.state?.phase === 'playing' ? 'peek fast' : 'peek'} aria-hidden="true"><Logo size={34} /></span>
               <SpeakButton speech={speech} id="source" text={text.trim()} label="朗读原文" size={16} />
               <button type="button" className="icon-button" aria-label="清空" disabled={!text} onClick={() => { speech.stop(); edit(''); input.current?.focus() }}><Icon name="close" /></button>
               <button type="button" className="go" disabled={!count || busy} onClick={submit}>↵ 翻译</button>
