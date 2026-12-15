@@ -28,3 +28,13 @@ npm run build
 - 网页不直接访问外部地址，所以清单里没有 `runtimeRequirements`。
 
 主题、默认语言、语速等偏好存在 localStorage。
+
+## 界面
+
+样式按定稿「云白极简」写在 `src/styles.css`。四种目标语言的主色和背景是 `--zh`、`--en`、`--ja`、`--ko` 和对应的 `-bg`，由 `.app` 的 `data-lang` 选用。定稿只有浅色，深色是按同样的结构补的。系统打开「减少动态效果」时关闭全部动画。
+
+logo 有两份，改的时候要一起改：`src/icons.tsx` 的 `Logo`（会眨眼）和 `public/icon/app-icon.svg`。应用图标用的是由后者生成的 PNG：
+
+```sh
+sips -s format png -z 512 512 public/icon/app-icon.svg --out public/icon/app-icon.png
+```

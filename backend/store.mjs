@@ -3,7 +3,7 @@ import { DatabaseSync } from 'node:sqlite'
 
 const dayMs = 24 * 60 * 60 * 1000
 export const retentionChoices = [7, 30, 90, 0]
-const listLimit = 300
+export const listLimit = 300
 
 /** History, favorites and the retention setting, in data/main.sqlite. See docs/database.md. */
 export function openStore() {
@@ -85,12 +85,12 @@ export function openStore() {
           result_json = excluded.result_json, created_at = excluded.created_at, in_history = 1
         RETURNING *`).get(text, kind, source, target, JSON.stringify(result), Date.now())))
     },
-    list(which, query) {
+    list(which, query, limit = listLimit) {
       const pattern = '%' + query.replace(/[\\%_]/g, '\\$&') + '%'
       const [filter, order] = which === 'favorites' ? ['favorited_at IS NOT NULL', 'favorited_at'] : ['in_history = 1', 'created_at']
       const total = db.prepare(`SELECT COUNT(*) AS n FROM entries WHERE ${filter}`).get().n
       const rows = db.prepare(`SELECT * FROM entries WHERE ${filter} AND (text LIKE ?1 ESCAPE '\\' OR result_json LIKE ?1 ESCAPE '\\')
-        ORDER BY ${order} DESC LIMIT ${listLimit}`).all(pattern)
+        ORDER BY ${order} DESC LIMIT ?2`).all(pattern, limit)
       return { total, entries: rows.map(toEntry) }
     },
     /** Everything saved as a favorite, without the list limit, for export. */

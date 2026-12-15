@@ -1,3 +1,4 @@
+import { useId } from 'react'
 import type { ReactNode } from 'react'
 
 const paths = {
@@ -21,9 +22,18 @@ export function Icon({ name, size = 16, filled = false }: { name: keyof typeof p
     strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>
 }
 
-export function Logo() {
-  return <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="var(--tx)">
-    <circle cx="5" cy="5" r="3" /><circle cx="19" cy="5" r="3" /><rect x="3" y="5" width="18" height="16" rx="4" />
-    <rect x="9" y="12" width="6" height="2" rx="1" fill="var(--bg)" />
+/** 抽屉宝宝: a small drawer with a face. public/icon/app-icon.svg is the same drawing. */
+export function Logo({ size = 26 }: { size?: number }) {
+  const fill = useId()
+  return <svg className="logo" width={size} height={size} viewBox="0 0 48 48" aria-hidden="true">
+    <defs><linearGradient id={fill} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#6E9BFF" /><stop offset="1" stopColor="#2563EB" /></linearGradient></defs>
+    <rect x="4" y="4" width="40" height="40" rx="13" fill={`url(#${fill})`} />
+    <rect x="10" y="13" width="28" height="25" rx="8" fill="#fff" />
+    <rect x="10" y="21.5" width="28" height="1.6" fill="#DCE6FF" />
+    <rect x="21" y="16.3" width="6" height="2.2" rx="1.1" fill="#9DB6FF" />
+    <g className="blink" fill="#1B2A55"><circle cx="19" cy="28" r="1.9" /><circle cx="29" cy="28" r="1.9" /></g>
+    <g fill="#FFB3C1"><ellipse cx="15.8" cy="31.2" rx="2.3" ry="1.4" /><ellipse cx="32.2" cy="31.2" rx="2.3" ry="1.4" /></g>
+    <path d="M21.6 31.4q2.4 2.3 4.8 0" stroke="#1B2A55" strokeWidth="1.5" fill="none" strokeLinecap="round" />
+    <path d="M38.5 6.5l.9 2.3 2.3.9-2.3.9-.9 2.3-.9-2.3-2.3-.9 2.3-.9z" fill="#fff" />
   </svg>
 }

@@ -7,6 +7,26 @@ import type { Speech } from './useSpeech'
 
 interface Props { onOpen: (entry: Entry) => void; onError: (error: unknown) => void }
 
+/** The last few look-ups, as shortcuts under the input. */
+export function Recent({ current, onOpen }: { current?: Entry; onOpen: (entry: Entry) => void }) {
+  const [entries, setEntries] = useState<Entry[]>([])
+  useEffect(() => {
+    const request = new AbortController()
+    // These are only shortcuts. If the list cannot be read, the history page is where that is reported.
+    api.recent(12, request.signal).then(list => setEntries(list.entries), () => {})
+    return () => request.abort()
+  }, [current?.id, current?.createdAt])
+  // The same text translated into two languages is two entries, but one shortcut is enough.
+  const shown = entries.filter((entry, index) => entry.text !== current?.text && entries.findIndex(other => other.text === entry.text) === index).slice(0, 4)
+  if (!shown.length) return null
+  return <section className="more rise" style={{ animationDelay: '.26s' }} aria-label="刚刚查过">
+    <h2>刚刚查过</h2>
+    <div className="recent">{shown.map(entry => <button key={entry.id} type="button" className="clip" onClick={() => onOpen(entry)}>
+      {entry.kind === 'word' ? [entry.result.headword.text, summary(entry).split(' · ')[0]].join(' · ') : entry.text}
+    </button>)}</div>
+  </section>
+}
+
 function useEntries(which: 'history' | 'favorites', onError: (error: unknown) => void) {
   const [query, setQuery] = useState('')
   const [list, setList] = useState<EntryList>()
@@ -58,7 +78,7 @@ export function History({ onOpen, onError, onFavorite, onCleared }: Props & { on
     <Empty list={list} query={query} text="还没有记录，翻译过的内容会出现在这里" />
     {groups.map(([name, entries]) => <Fragment key={name}>
       <h2>{name}</h2>
-      <div className="card list">{entries.map(entry => <div key={entry.id} className="entry">
+      <div className="card list rise">{entries.map(entry => <div key={entry.id} className="entry">
         <button type="button" className="entry-main" onClick={() => onOpen(entry)}>
           <span className="line"><span className="pill">{entry.kind === 'word' ? '查词' : `${shortName[entry.source]}→${shortName[entry.target]}`}</span>
             <span className="clip" lang={htmlLang[entry.source]}>{entry.text}</span></span>
@@ -103,7 +123,7 @@ export function Favorites({ onOpen, onError, speech, showReading }: Props & { sp
       <button type="button" className="text-button accent" disabled={!list?.total} onClick={() => exportFavorites().catch(onError)}>导出</button></div>
     <Search label="搜索收藏" value={query} onChange={setQuery} />
     <Empty list={list} query={query} text="还没有收藏" />
-    {!!list?.entries.length && <div className="card list">{list.entries.map(entry => <div key={entry.id} className="entry favorite">
+    {!!list?.entries.length && <div className="card list rise">{list.entries.map(entry => <div key={entry.id} className="entry favorite">
       <button type="button" className="entry-main" onClick={() => onOpen(entry)}>
         {entry.kind === 'word' ? <>
           <span className="line baseline"><b lang={htmlLang[entry.source]}>{entry.result.headword.text}</b><span className="clip hint">{reading(entry.source, [entry.result.headword], showReading)}</span></span>

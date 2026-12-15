@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useLayoutEffect, useState } from 'react'
 import type { Lang } from './api'
 import { langs } from './language'
 
@@ -23,9 +23,13 @@ function load(): Prefs {
 
 export function usePrefs() {
   const [prefs, setPrefs] = useState(load)
-  useEffect(() => {
+  useLayoutEffect(() => {
     localStorage.setItem(key, JSON.stringify(prefs))
-    document.documentElement.dataset.theme = prefs.theme
+    const system = matchMedia('(prefers-color-scheme: dark)')
+    const apply = () => { document.documentElement.dataset.theme = prefs.theme === 'system' ? (system.matches ? 'dark' : 'light') : prefs.theme }
+    apply()
+    system.addEventListener('change', apply)
+    return () => system.removeEventListener('change', apply)
   }, [prefs])
   return [prefs, (change: Partial<Prefs>) => setPrefs(current => ({ ...current, ...change }))] as const
 }

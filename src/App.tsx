@@ -3,7 +3,7 @@ import { api, ApiError, errorText, type Entry, type Lang, type Status } from './
 import { Segmented, SpeakButton } from './controls'
 import { Icon, Logo } from './icons'
 import { guessLang, keyHelp, langs, longName, shortName } from './language'
-import { Favorites, History } from './Lists'
+import { Favorites, History, Recent } from './Lists'
 import { usePrefs } from './prefs'
 import { Sentence, Word } from './Result'
 import { Settings } from './Settings'
@@ -77,6 +77,15 @@ export default function App() {
     setBusy(false)
   }
 
+  // A result on screen belongs to this exact text, so its language is known even when the script alone is ambiguous.
+  const submit = () => void run(text, source === 'auto' && entry && entry.source !== target ? entry.source : source, target)
+
+  /** Look up a word whose language is already known. 天気 on its own would otherwise be taken for Chinese. */
+  const lookUp = (word: string, lang: Lang) => {
+    edit(word)
+    void run(word, lang, target === lang ? 'zh' : target)
+  }
+
   const edit = (value: string) => {
     cancel()
     setText(value)
@@ -88,7 +97,7 @@ export default function App() {
     // keyCode 229 covers WebKit, where the Enter that confirms an input-method candidate arrives after composition ends.
     if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing || event.keyCode === 229) return
     event.preventDefault()
-    if (!busy) void run(text, source, target)
+    if (!busy) submit()
   }
 
   const chooseSource = (next: Lang | 'auto') => {
@@ -140,14 +149,15 @@ export default function App() {
 
   const guessed = entry?.source ?? guessLang(text)
   const count = [...text.trim()].length
-  const note = busy ? '正在翻译…' : entry ? (entry.kind === 'word' ? '识别为单词 · 显示词典释义' : `句子 · ${count} 字`) : count ? `${count} 字` : 'Shift + ↵ 换行'
+  const note = busy ? '正在翻译…' : entry ? (entry.kind === 'word' ? '单词 · 词典释义' : `句子 · ${count} 字`) : count ? `${count} 字` : 'Shift + ↵ 换行'
   const missingKey = error instanceof ApiError && ['DEEPSEEK_KEY_MISSING', 'FISH_KEY_MISSING'].includes(error.code)
   const switched = entry?.kind === 'sentence' && entry.target !== target
 
-  return <div className="app">
+  return <div className="app" data-lang={target}>
+    <div className="glow" aria-hidden="true" />
     {view === 'settings'
-      ? <header className="bar settings-bar"><button type="button" className="icon-button" aria-label="返回" onClick={() => go('main')}><Icon name="back" size={18} /></button><h1>设置</h1></header>
-      : <header className="bar">
+      ? <header className="bar settings-bar rise"><button type="button" className="icon-button" aria-label="返回" onClick={() => go('main')}><Icon name="back" size={18} /></button><h1>设置</h1></header>
+      : <header className="bar rise">
         <button type="button" className="brand" onClick={() => go('main')}><Logo />抽屉小词典</button>
         <nav>{([['history', 'clock', '历史记录'], ['favorites', 'star', '收藏夹'], ['settings', 'gear', '设置']] as const).map(([name, icon, label]) =>
           <button key={name} type="button" className="icon-button" aria-label={label} title={label} aria-current={view === name ? 'page' : undefined}
@@ -155,24 +165,25 @@ export default function App() {
       </header>}
     <main key={view}>
       {view === 'main' && <>
-        <div className="row languages">
+        <div className="row languages rise">
           <label className="select boxed source"><span>{source === 'auto' ? <>自动{guessed && <> · <b>{longName[guessed]}</b></>}</> : <b>{longName[source]}</b>}</span><Icon name="down" size={12} />
             <select aria-label="原文语言" value={source} onChange={event => chooseSource(event.target.value as Lang | 'auto')}>
               {prefs.autoDetect && <option value="auto">自动识别</option>}
               {langs.map(lang => <option key={lang} value={lang}>{longName[lang]}</option>)}
             </select></label>
           <button type="button" className="icon-button" aria-label="交换语言" title="交换语言" onClick={swap}><Icon name="swap" /></button>
-          <Segmented strong label="目标语言" value={target} options={langs.map(lang => [lang, shortName[lang]] as const)} onChange={chooseTarget} />
+          <Segmented large label="目标语言" value={target} options={langs.map(lang => [lang, shortName[lang]] as const)} onChange={chooseTarget} />
         </div>
-        <div className="input-box">
+        <div className="input-box rise">
           <textarea ref={input} rows={1} aria-label="输入文字或单词" placeholder="输入一句话或一个词" maxLength={maxLength} value={text}
             onChange={event => edit(event.target.value)} onKeyDown={onKeyDown} />
           <div className="row spread">
             <span className="hint" role="status">{note}</span>
             <div className="row tight">
+              <span className={speech.state?.phase === 'playing' ? 'peek fast' : 'peek'} aria-hidden="true"><Logo size={34} /></span>
               <SpeakButton speech={speech} id="source" text={text.trim()} label="朗读原文" size={16} />
               <button type="button" className="icon-button" aria-label="清空" disabled={!text} onClick={() => { speech.stop(); edit(''); input.current?.focus() }}><Icon name="close" /></button>
-              <button type="button" className="go" disabled={!count || busy} onClick={() => void run(text, source, target)}>↵ 翻译</button>
+              <button type="button" className="go" disabled={!count || busy} onClick={submit}>↵ 翻译</button>
             </div>
           </div>
         </div>
@@ -182,14 +193,15 @@ export default function App() {
         {missingKey && <p className="hint">{keyHelp}</p>}
       </div>}
       {view === 'main' && <>
-        {busy && <div className="card tinted loading" aria-hidden="true"><span /><span /><span /></div>}
+        {busy && <div className="card result loading" aria-hidden="true"><span className="tag">{longName[target]}</span><i /><i /><i /></div>}
         {!busy && switched && <p className="help">原文就是{longName[target]}，已改为译成{longName[entry.target]}。</p>}
-        {!busy && entry?.kind === 'sentence' && <Sentence key={entry.id} entry={entry} speech={speech} showReading={prefs.showReading} onFavorite={() => void toggleFavorite(entry)} onError={setError} />}
+        {!busy && entry?.kind === 'sentence' && <Sentence key={entry.id} entry={entry} speech={speech} showReading={prefs.showReading} onFavorite={() => void toggleFavorite(entry)} onError={setError} onLookUp={lookUp} />}
         {!busy && entry?.kind === 'word' && <Word entry={entry} target={target} speech={speech} showReading={prefs.showReading} onFavorite={() => void toggleFavorite(entry)} />}
         {!busy && !entry && error === undefined && status && !status.deepseek && <div className="card notice">
           <p>先填好 Key 就能用了</p>
           <p className="hint">DeepSeek Key 必填，用于翻译。Fish Audio Key 选填，填了才能朗读。{keyHelp}</p>
         </div>}
+        {!busy && <Recent current={entry} onOpen={open} />}
       </>}
       {view === 'history' && <History onOpen={open} onError={setError} onFavorite={toggleFavorite} onCleared={onCleared} />}
       {view === 'favorites' && <Favorites onOpen={open} onError={setError} speech={speech} showReading={prefs.showReading} />}

@@ -3,7 +3,7 @@
   "app": {
     "name": "抽屉小词典",
     "description": "中英日韩互译小词典：句子翻译、单词释义、读音与朗读",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "icon": "public/icon/app-icon.png"
   },
   "web": {

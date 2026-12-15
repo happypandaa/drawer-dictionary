@@ -3,7 +3,7 @@ import { createInterface } from 'node:readline'
 import { AppError } from './errors.mjs'
 import { codes } from './languages.mjs'
 import { isSpeed, speak } from './speech.mjs'
-import { openStore, retentionChoices } from './store.mjs'
+import { listLimit, openStore, retentionChoices } from './store.mjs'
 import { maxTextLength, translate } from './translate.mjs'
 
 const maxBodyBytes = 16 * 1024
@@ -61,7 +61,11 @@ const routes = {
     const reply = await translate({ text, source: body.source, target: body.target }, signal)
     return { entry: store.save(text, reply) }
   },
-  'GET /api/history': ({ query }) => store.list('history', query.get('q') ?? ''),
+  'GET /api/history': ({ query }) => {
+    const limit = Number(query.get('limit') ?? listLimit)
+    if (!Number.isInteger(limit) || limit < 1 || limit > listLimit) throw invalid('数量无效。')
+    return store.list('history', query.get('q') ?? '', limit)
+  },
   'GET /api/favorites': ({ query }) => store.list('favorites', query.get('q') ?? ''),
   'GET /api/favorites/all': () => ({ entries: store.allFavorites() }),
   'POST /api/favorite': ({ body }) => {

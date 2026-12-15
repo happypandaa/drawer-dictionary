@@ -6,7 +6,9 @@ export interface WordResult {
   translations: Partial<Record<Lang, Item[]>>
   example: { text: string; translations: Partial<Record<Lang, string>> } | null
 }
-export interface SentenceResult { translation: string; segments: { t: string; r: string }[]; roman: string }
+export type KeyWord = Item & { meaning: string }
+/** words is missing from sentences saved before version 0.2. */
+export interface SentenceResult { translation: string; segments: { t: string; r: string }[]; roman: string; words?: KeyWord[] }
 interface EntryBase { id: number; text: string; source: Lang; target: Lang; createdAt: number; favorite: boolean }
 export type WordEntry = EntryBase & { kind: 'word'; result: WordResult }
 export type SentenceEntry = EntryBase & { kind: 'sentence'; result: SentenceResult }
@@ -44,6 +46,7 @@ export const api = {
     json<{ entry: Entry }>('/api/translate', { text, source, target }, signal),
   list: (which: 'history' | 'favorites', query: string, signal: AbortSignal) =>
     json<EntryList>(`/api/${which}?q=${encodeURIComponent(query)}`, undefined, signal),
+  recent: (count: number, signal: AbortSignal) => json<EntryList>(`/api/history?limit=${count}`, undefined, signal),
   allFavorites: () => json<{ entries: Entry[] }>('/api/favorites/all'),
   setFavorite: (id: number, favorite: boolean) => json<{ entry: Entry }>('/api/favorite', { id, favorite }),
   clearHistory: () => json('/api/history/clear', {}),
