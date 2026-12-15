@@ -22,12 +22,5 @@ export function Icon({ name, size = 16, filled = false }: { name: keyof typeof p
 }
 
 export function Logo({ size = 26 }: { size?: number }) {
-  return <svg className="logo" width={size} height={size} viewBox="0 0 1024 1024" aria-hidden="true">
-    <image href="/icon/app-icon.png" width="1024" height="1024" />
-    {/* Eyelids cover the white dots in the shared launcher artwork. */}
-    <g fill="#121f40">
-      <circle className="blink" cx="429" cy="429" r="23" />
-      <circle className="blink" cx="589" cy="429" r="23" />
-    </g>
-  </svg>
+  return <img className="logo" src="/icon/app-icon.png" width={size} height={size} alt="" draggable={false} />
 }
