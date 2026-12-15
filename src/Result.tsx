@@ -9,7 +9,7 @@ const stagger = (index: number) => ({ animationDelay: `${index * 0.08}s` })
 
 interface Props<T extends Entry> { entry: T; speech: Speech; showReading: boolean; onFavorite: () => void }
 
-export function Sentence({ entry, speech, showReading, onFavorite, onError, onLookUp }: Props<SentenceEntry> & { onError: (error: unknown) => void; onLookUp: (word: string, lang: Lang) => void }) {
+export function Sentence({ entry, speech, showReading, onFavorite, onError, onLookUp }: Props<SentenceEntry> & { onError: (error: unknown) => void; onLookUp: (word: string, lang: Lang, index: number) => void }) {
   const { translation, segments, roman, words = [] } = entry.result
   const wordLang = entry.target === 'zh' ? entry.source : entry.target
   const [copied, setCopied] = useState(false)
@@ -38,7 +38,7 @@ export function Sentence({ entry, speech, showReading, onFavorite, onError, onLo
   </section>
   {words.length > 0 && <section className="more" aria-label="句子里的词">
     <h2>句子里的词 · 点一下看释义</h2>
-    <div className="words">{words.map((word, index) => <button key={index} type="button" className="tile rise" style={stagger(index + 1.25)} onClick={() => onLookUp(word.text, wordLang)}>
+    <div className="words">{words.map((word, index) => <button key={index} type="button" className="tile rise" style={stagger(index + 1.25)} onClick={() => onLookUp(word.text, wordLang, index)}>
       <b lang={htmlLang[wordLang]}>{word.text}</b>
       <span className="hint">{reading(wordLang, [word], showReading)}</span>
       <span>{word.meaning}</span>

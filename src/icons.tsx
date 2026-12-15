@@ -1,10 +1,9 @@
-import { useId } from 'react'
 import type { ReactNode } from 'react'
 
 const paths = {
   clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
   star: <path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z" />,
-  gear: <><circle cx="12" cy="12" r="3" /><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" /></>,
+  gear: <><path d="M10.3 2h3.4l.5 2.7 1.4.6 2.3-1.5 2.3 2.3-1.5 2.3.6 1.4 2.7.5v3.4l-2.7.5-.6 1.4 1.5 2.3-2.3 2.3-2.3-1.5-1.4.6-.5 2.7h-3.4l-.5-2.7-1.4-.6-2.3 1.5-2.3-2.3 1.5-2.3-.6-1.4-2.7-.5v-3.4l2.7-.5.6-1.4-1.5-2.3 2.3-2.3 2.3 1.5 1.4-.6z" /><circle cx="12" cy="12" r="3.3" /></>,
   down: <path d="M6 9l6 6 6-6" />,
   back: <path d="M15 18l-6-6 6-6" />,
   swap: <path d="M7 7h11l-3-3M17 17H6l3 3" />,
@@ -22,18 +21,13 @@ export function Icon({ name, size = 16, filled = false }: { name: keyof typeof p
     strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>
 }
 
-/** 抽屉宝宝: a small drawer with a face. public/icon/app-icon.svg is the same drawing. */
 export function Logo({ size = 26 }: { size?: number }) {
-  const fill = useId()
-  return <svg className="logo" width={size} height={size} viewBox="0 0 48 48" aria-hidden="true">
-    <defs><linearGradient id={fill} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#6E9BFF" /><stop offset="1" stopColor="#2563EB" /></linearGradient></defs>
-    <rect x="4" y="4" width="40" height="40" rx="13" fill={`url(#${fill})`} />
-    <rect x="10" y="13" width="28" height="25" rx="8" fill="#fff" />
-    <rect x="10" y="21.5" width="28" height="1.6" fill="#DCE6FF" />
-    <rect x="21" y="16.3" width="6" height="2.2" rx="1.1" fill="#9DB6FF" />
-    <g className="blink" fill="#1B2A55"><circle cx="19" cy="28" r="1.9" /><circle cx="29" cy="28" r="1.9" /></g>
-    <g fill="#FFB3C1"><ellipse cx="15.8" cy="31.2" rx="2.3" ry="1.4" /><ellipse cx="32.2" cy="31.2" rx="2.3" ry="1.4" /></g>
-    <path d="M21.6 31.4q2.4 2.3 4.8 0" stroke="#1B2A55" strokeWidth="1.5" fill="none" strokeLinecap="round" />
-    <path d="M38.5 6.5l.9 2.3 2.3.9-2.3.9-.9 2.3-.9-2.3-2.3-.9 2.3-.9z" fill="#fff" />
+  return <svg className="logo" width={size} height={size} viewBox="0 0 1024 1024" aria-hidden="true">
+    <image href="/icon/app-icon.png" width="1024" height="1024" />
+    {/* Eyelids follow the tilt of the panda's head in the shared launcher artwork. */}
+    <g fill="#1d1e3b" transform="rotate(22 581 348)">
+      <ellipse className="blink" cx="504" cy="347" rx="45" ry="46" />
+      <ellipse className="blink" cx="660" cy="349" rx="44" ry="46" />
+    </g>
   </svg>
 }

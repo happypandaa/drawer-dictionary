@@ -33,8 +33,6 @@ npm run build
 
 样式按定稿「云白极简」写在 `src/styles.css`。四种目标语言的主色和背景是 `--zh`、`--en`、`--ja`、`--ko` 和对应的 `-bg`，由 `.app` 的 `data-lang` 选用。定稿只有浅色，深色是按同样的结构补的。系统打开「减少动态效果」时关闭全部动画。
 
-logo 有两份，改的时候要一起改：`src/icons.tsx` 的 `Logo`（会眨眼）和 `public/icon/app-icon.svg`。应用图标用的是由后者生成的 PNG：
+应用图标和网页里的 `Logo` 共用 `public/icon/app-icon.png`（1024 × 1024）。`src/icons.tsx` 中的眼睑位置对应熊猫图案，换图时需一并调整眨眼动画。
 
-```sh
-sips -s format png -z 512 512 public/icon/app-icon.svg --out public/icon/app-icon.png
-```
+从「句子里的词」查词时，`App.tsx` 在内存里暂存原文、译文、语言选择和阅读位置。点「返回原句」或按 Esc 会取消未完成的查词，恢复原句并将焦点移回所点的词卡，无需重新翻译。编辑输入或另开记录后清除这个返回入口。

@@ -37,7 +37,7 @@
 @keyframes shine { from { background-position: -200px 0; } to { background-position: 200px 0; } }
 @keyframes bounce { 0% { transform: scale(.6); } 60% { transform: scale(1.25); } }
 @keyframes wave { 0%, 100% { transform: scaleY(.35); } 50% { transform: scaleY(1); } }
-@keyframes blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+@keyframes blink { 0%, 92%, 100% { transform: scaleY(0); } 95% { transform: scaleY(1); } }
 @keyframes peek { 0%, 100% { transform: translateY(6px) rotate(-6deg); } 50% { transform: rotate(4deg); } }
 @keyframes spin { to { transform: rotate(1turn); } }
 
@@ -67,6 +67,7 @@ main > * { flex-shrink: 0; }
 .spread { justify-content: space-between; }
 .grow { flex: 1; min-width: 0; }
 .hint, .help, .empty, .foot { font-size: 11px; color: var(--mu); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .accent { color: var(--ac) !important; }
 .tag { font-size: 11px; font-weight: 700; color: var(--ac); }
 .clip { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -79,7 +80,7 @@ main > * { flex-shrink: 0; }
 .settings-bar { justify-content: flex-start; gap: 10px; }
 .settings-bar h1 { font-size: 15px; font-weight: 650; }
 .logo { display: block; }
-.logo .blink { transform-box: fill-box; transform-origin: center; animation: blink 4s infinite; }
+.logo .blink { transform: scaleY(0); transform-box: fill-box; transform-origin: center; animation: blink 4s infinite; }
 .peek { height: 28px; margin: -6px 2px 0 0; transform-origin: 50% 100%; pointer-events: none; animation: peek 3.2s ease-in-out infinite; }
 .peek.fast { animation-duration: .9s; }
 
@@ -172,6 +173,8 @@ rt { font-size: 9px; font-weight: 500; letter-spacing: 0; opacity: .75; user-sel
 .title small { font-size: 12px; font-weight: 400; color: var(--mu); }
 .text-button { height: 28px; display: flex; align-items: center; gap: 3px; padding: 0 6px; border-radius: 9px; color: var(--mu); }
 .text-button.accent { font-weight: 700; }
+.text-button.return-sentence { margin-left: -6px; padding: 0 5px 0 2px; color: var(--ic); font-weight: 600; }
+.return-sentence:hover { background: var(--btn); }
 .search { height: 36px; display: flex; align-items: center; gap: 6px; padding: 0 12px; border: 1px solid var(--bd); border-radius: 12px; background: var(--sf); box-shadow: var(--shadow-1); color: var(--mu); transition: box-shadow .25s; }
 .search:focus-within { box-shadow: var(--focus); }
 .search input { flex: 1; min-width: 0; border: none; outline: none; background: transparent; color: var(--tx); }

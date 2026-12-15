@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
-import { api, ApiError, errorText, type Entry, type Lang, type Status } from './api'
+import { api, ApiError, errorText, type Entry, type Lang, type SentenceEntry, type Status } from './api'
 import { Segmented, SpeakButton } from './controls'
 import { Icon, Logo } from './icons'
 import { guessLang, keyHelp, langs, longName, shortName } from './language'
@@ -10,6 +10,14 @@ import { Settings } from './Settings'
 import { useSpeech } from './useSpeech'
 
 type View = 'main' | 'history' | 'favorites' | 'settings'
+type SentenceOrigin = {
+  entry: SentenceEntry
+  text: string
+  source: Lang | 'auto'
+  target: Lang
+  scrollTop: number
+  wordIndex: number
+}
 const maxLength = 1000
 
 export default function App() {
@@ -20,6 +28,8 @@ export default function App() {
   const [source, setSource] = useState<Lang | 'auto'>(prefs.autoDetect ? 'auto' : 'zh')
   const [target, setTarget] = useState<Lang>(prefs.target)
   const [entry, setEntry] = useState<Entry>()
+  const [origin, setOrigin] = useState<SentenceOrigin>()
+  const restoring = useRef<SentenceOrigin | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<unknown>()
   const pending = useRef<AbortController>(null)
@@ -38,23 +48,47 @@ export default function App() {
     input.current.style.height = `${Math.min(input.current.scrollHeight, 160)}px`
   }, [text, view])
   useEffect(() => { if (view === 'main') input.current?.focus() }, [view])
+  useLayoutEffect(() => {
+    if (!restoring.current) return
+    const { scrollTop, wordIndex } = restoring.current
+    restoring.current = null
+    const main = input.current?.closest('main')
+    main?.scrollTo({ top: scrollTop })
+    main?.querySelectorAll<HTMLButtonElement>('.words .tile')[wordIndex]?.focus({ preventScroll: true })
+  }, [entry])
 
   const go = useCallback((next: View) => {
     speech.stop()
     setError(undefined)
     setView(next)
   }, [speech.stop])
-  useEffect(() => {
-    const onKey = (event: globalThis.KeyboardEvent) => { if (event.key === 'Escape' && !event.isComposing && view !== 'main') go('main') }
-    addEventListener('keydown', onKey)
-    return () => removeEventListener('keydown', onKey)
-  }, [view, go])
-
-  const cancel = () => {
+  const cancel = useCallback(() => {
     pending.current?.abort()
     pending.current = null
     setBusy(false)
-  }
+  }, [])
+
+  const returnToSentence = useCallback(() => {
+    if (!origin) return
+    cancel()
+    go('main')
+    restoring.current = origin
+    setText(origin.text)
+    setSource(origin.source)
+    setTarget(origin.target)
+    setEntry(origin.entry)
+    setOrigin(undefined)
+  }, [origin, cancel, go])
+
+  useEffect(() => {
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.isComposing) return
+      if (view !== 'main') go('main')
+      else returnToSentence()
+    }
+    addEventListener('keydown', onKey)
+    return () => removeEventListener('keydown', onKey)
+  }, [view, go, returnToSentence])
 
   const run = async (value: string, from: Lang | 'auto', to: Lang) => {
     const clean = value.trim()
@@ -81,13 +115,20 @@ export default function App() {
   const submit = () => void run(text, source === 'auto' && entry && entry.source !== target ? entry.source : source, target)
 
   /** Look up a word whose language is already known. 天気 on its own would otherwise be taken for Chinese. */
-  const lookUp = (word: string, lang: Lang) => {
-    edit(word)
-    void run(word, lang, target === lang ? 'zh' : target)
+  const lookUp = (word: string, lang: Lang, wordIndex: number) => {
+    if (entry?.kind !== 'sentence') return
+    const main = input.current?.closest('main')
+    edit(word, { entry, text, source, target, wordIndex, scrollTop: main?.scrollTop ?? 0 })
+    main?.scrollTo({ top: 0 })
+    const to = target === lang ? 'zh' : target
+    setSource(prefs.autoDetect ? 'auto' : lang)
+    setTarget(to)
+    void run(word, lang, to)
   }
 
-  const edit = (value: string) => {
+  const edit = (value: string, fromSentence?: SentenceOrigin) => {
     cancel()
+    setOrigin(fromSentence)
     setText(value)
     setEntry(undefined)
     setError(undefined)
@@ -130,6 +171,7 @@ export default function App() {
 
   const open = (chosen: Entry) => {
     cancel()
+    setOrigin(undefined)
     setText(chosen.text)
     setEntry(chosen)
     setSource(prefs.autoDetect ? 'auto' : chosen.source)
@@ -141,11 +183,15 @@ export default function App() {
     try {
       const { entry: saved } = await api.setFavorite(item.id, !item.favorite)
       setEntry(current => (current?.id === saved.id ? saved : current))
+      if (saved.kind === 'sentence') setOrigin(current => current?.entry.id === saved.id ? { ...current, entry: saved } : current)
     } catch (cause) { setError(cause) }
   }
 
   // Cleared entries no longer exist, so the result still on screen must not offer to save them.
-  const onCleared = () => setEntry(current => (current?.favorite ? current : undefined))
+  const onCleared = () => {
+    setEntry(current => (current?.favorite ? current : undefined))
+    setOrigin(current => (current?.entry.favorite ? current : undefined))
+  }
 
   const guessed = entry?.source ?? guessLang(text)
   const count = [...text.trim()].length
@@ -178,7 +224,10 @@ export default function App() {
           <textarea ref={input} rows={1} aria-label="输入文字或单词" placeholder="输入一句话或一个词" maxLength={maxLength} value={text}
             onChange={event => edit(event.target.value)} onKeyDown={onKeyDown} />
           <div className="row spread">
-            <span className="hint" role="status">{note}</span>
+            <span className={origin ? 'sr-only' : 'hint'} role="status">{note}</span>
+            {origin && <button type="button" className="text-button return-sentence" title="返回原句 (Esc)" onClick={returnToSentence}>
+              <Icon name="back" size={14} />返回原句
+            </button>}
             <div className="row tight">
               <span className={speech.state?.phase === 'playing' ? 'peek fast' : 'peek'} aria-hidden="true"><Logo size={34} /></span>
               <SpeakButton speech={speech} id="source" text={text.trim()} label="朗读原文" size={16} />
