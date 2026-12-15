@@ -24,10 +24,10 @@ export function Icon({ name, size = 16, filled = false }: { name: keyof typeof p
 export function Logo({ size = 26 }: { size?: number }) {
   return <svg className="logo" width={size} height={size} viewBox="0 0 1024 1024" aria-hidden="true">
     <image href="/icon/app-icon.png" width="1024" height="1024" />
-    {/* Eyelids follow the tilt of the panda's head in the shared launcher artwork. */}
-    <g fill="#1d1e3b" transform="rotate(22 581 348)">
-      <ellipse className="blink" cx="504" cy="347" rx="45" ry="46" />
-      <ellipse className="blink" cx="660" cy="349" rx="44" ry="46" />
+    {/* Eyelids cover the white dots in the shared launcher artwork. */}
+    <g fill="#121f40">
+      <circle className="blink" cx="429" cy="429" r="23" />
+      <circle className="blink" cx="589" cy="429" r="23" />
     </g>
   </svg>
 }
