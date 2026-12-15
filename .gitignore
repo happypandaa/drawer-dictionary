@@ -1,0 +1,4 @@
+node_modules/
+dist/
+# To include file data in Git, remove the data/ line below.
+data/

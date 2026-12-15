@@ -1,0 +1,26 @@
+{
+  "manifestVersion": 2,
+  "app": {
+    "name": "抽屉小词典",
+    "description": "中英日韩互译小词典：句子翻译、单词释义、读音与朗读"
+  },
+  "web": {
+    "root": "dist",
+    "entry": "index.html"
+  },
+  "platform": {
+    "sdkApiVersion": 1
+  },
+  "development": {
+    "sourceDir": ".",
+    "build": {
+      "kind": "npm",
+      "script": "build"
+    }
+  },
+  "documentation": {
+    "readme": "README.md",
+    "development": "docs/development.md",
+    "database": "docs/database.md"
+  }
+}
