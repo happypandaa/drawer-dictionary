@@ -1,30 +1,30 @@
-# Web application
+# 抽屉小词典
 
-This project folder is the running application. `panda.json` v2 declares the web entry, optional backend, platform SDK and build script; it has no runtime field. Source is in `src/`; Vite writes `dist/`.
+熊猫小抽屉里的中英日韩互译小词典。输入一句话得到翻译，输入一个词得到词典释义。
 
-Use the platform Build action, or follow `development.build.script` in `panda.json`. Run app reload or click Reload to read the files from this same folder. A declared backend is restarted; identity and browser data are preserved. Failed builds are not rolled back; use Git to save and revert code. See `docs/development.md`.
+- 句子：译文，日语汉字上标假名，日语和韩语附罗马音。
+- 单词：中文释义、另外三种语言的对应词和读音、一个例句。
+- 朗读：原文、译文、单词和例句都可以读出来，语速三档。
+- 历史记录和收藏夹，可以搜索，收藏可以导出成 CSV。
+- 浅色、深色或跟随系统。
 
-File data lives in `data/`. Ask the user before deleting it. Browser data is stored separately by the platform and is cleared when the application is removed, even if this folder remains.
+## 需要的 Key
 
-## Language
+在熊猫小抽屉主窗口点这个应用的「更多操作」→「查看详情」，在「应用配置」一行点「修改」。填好保存后，重新加载应用生效。
 
-The platform and this app manage language independently. The app can follow `navigator.language` or offer its own language setting. The platform does not pass its language through the SDK or an environment variable.
+| 配置 | 用途 | 服务和模型（已内置） |
+| --- | --- | --- |
+| DeepSeek Key | 翻译和词典，必需 | `api.deepseek.com`，`deepseek-flash`，关闭思考模式 |
+| Fish Audio Key | 朗读，可不填 | `api.fish.audio`，免费模型 `s3-pro-free` |
 
-To translate only the app name and description shown by the platform, add this optional member to the generated `panda.json`:
+DeepSeek 按用量从你的账户扣费。`s3-pro-free` 在 Fish Audio 的合理使用范围内免费。
 
-```json
-"localization": {
-  "en": {
-    "app": {
-      "name": "My App",
-      "description": "A personal tool"
-    }
-  }
-}
-```
+Key 由平台保存，只交给本机后台使用，网页拿不到，代码和日志里也没有。
 
-The platform accepts `zh-CN` and `en`, uses the current platform language, and falls back to each original field when a translation is absent. This metadata does not translate the app's own page or change its language setting. See the installed platform skill for configuration, network and device text translations.
+## 哪些内容会发到网上
 
-## 平台 SDK 和配置
+要翻译的文字发给 DeepSeek，要朗读的文字发给 Fish Audio。请求都由本机后台发出，网页自己不访问外部地址。历史和收藏只存在本机的 `data/main.sqlite`。
 
-index.html 的普通脚本 /_platform/sdk.js 提供 window.panda，类型在 src/panda.d.ts；无需安装或内置 SDK 包。SQL／附件 API 为 /_platform/api/v1/，不要从 URL 解析实例 ID。公开配置用 window.panda.config() 或 fetch('/_platform/config.json') 读取，配置变化刷新或重新打开即可，不需要构建。
+## 开发
+
+见 [docs/development.md](docs/development.md) 和 [docs/database.md](docs/database.md)。

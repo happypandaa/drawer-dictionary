@@ -1,7 +1,30 @@
-# Development
+# 开发说明
 
-The application source is in src/, and Vite builds dist/. Read panda.json for the actual build script. Use the platform Build action, then run app reload. The next open reads this same folder. The platform does not retain versions or roll back a failed build. Use Git to save and revert code.
+网页是 React + Vite，源码在 `src/`，构建到 `dist/`。后台是没有依赖的 Node 24 程序，在 `backend/`，不需要构建。
 
-Load the platform SDK as a normal script from /_platform/sdk.js before application modules, then use window.panda. Types are in src/panda.d.ts. SQL/files use /_platform/api/v1/ and need platform.sdkApiVersion:1. Public typed configuration comes from /_platform/config.json or window.panda.config(), including when the data SDK is disabled. Do not parse the project ID from the URL or vendor the SDK.
+```sh
+npm ci
+npm run build
+```
 
-File data belongs in data/ and is excluded from Git by default. Ask the user before deleting it. Browser data lives in the platform window storage and is always cleared when the application is removed. While the application is open, change SQLite through the platform CLI. A declared backend and agent may share it using a 5000 ms busy timeout and short transactions; perform network work outside transactions. Never replace the database, WAL or SHM files. After it is fully closed, direct database work is allowed.
+改完后用平台的 `app reload` 或窗口上的「重新加载」生效。
+
+## 后台
+
+| 文件 | 内容 |
+| --- | --- |
+| `server.mjs` | 平台控制协议和 `/api` 接口。stdout 只能输出协议消息，日志写 stderr |
+| `translate.mjs` | DeepSeek 请求、提示词、对回复的检查 |
+| `speech.mjs` | Fish Audio 请求和朗读缓存（`APP_CACHE_DIR/speech`，最多 200 个文件） |
+| `store.mjs` | SQLite 读写和过期清理 |
+| `languages.mjs` | 按文字判断语种 |
+| `errors.mjs` | 给用户看的错误和超时处理 |
+
+要注意的地方：
+
+- Fish Audio 的 `model` 请求头漏写或写错时，会退回收费的 `s3-pro`。改模型名前先查[官方价格页](https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits.md)。
+- DeepSeek 默认开启思考模式，这里明确关闭。JSON 模式偶尔返回空内容，所以会自动重试一次。
+- 日语单词朗读时发送假名，否则单独的汉字可能被读成中文。
+- 网页不直接访问外部地址，所以清单里没有 `runtimeRequirements`。
+
+主题、默认语言、语速等偏好存在 localStorage。

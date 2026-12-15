@@ -2,7 +2,9 @@
   "manifestVersion": 2,
   "app": {
     "name": "抽屉小词典",
-    "description": "中英日韩互译小词典：句子翻译、单词释义、读音与朗读"
+    "description": "中英日韩互译小词典：句子翻译、单词释义、读音与朗读",
+    "version": "0.1.0",
+    "icon": "public/icon/app-icon.png"
   },
   "web": {
     "root": "dist",
@@ -22,5 +24,52 @@
     "readme": "README.md",
     "development": "docs/development.md",
     "database": "docs/database.md"
+  },
+  "backend": {
+    "root": "backend",
+    "entry": "server.mjs",
+    "nodeMajor": 24,
+    "protocolVersion": 1,
+    "apiPrefixes": [
+      "/api"
+    ]
+  },
+  "window": {
+    "width": 340,
+    "height": 600,
+    "rememberSize": true
+  },
+  "configuration": {
+    "version": 1,
+    "fields": [
+      {
+        "name": "DEEPSEEK_API_KEY",
+        "label": "DeepSeek Key",
+        "type": "string",
+        "required": false,
+        "secret": true,
+        "description": "用于翻译、词典释义、读音和例句。输入的文字会发送给 DeepSeek，按它的价格从你的账户扣费。",
+        "helpUrl": "https://platform.deepseek.com/api_keys",
+        "howToGet": [
+          "打开 platform.deepseek.com 并登录。",
+          "进入 API keys，新建一个 Key 并复制。",
+          "粘贴到这里，保存后重新加载应用。"
+        ]
+      },
+      {
+        "name": "FISH_API_KEY",
+        "label": "Fish Audio Key",
+        "type": "string",
+        "required": false,
+        "secret": true,
+        "description": "用于朗读，固定使用免费模型 s3-pro-free。要朗读的文字会发送给 Fish Audio。不填也能翻译，只是不能朗读。",
+        "helpUrl": "https://fish.audio/app/api-keys/",
+        "howToGet": [
+          "打开 fish.audio 并登录。",
+          "进入 API Keys 页面，新建一个 Key 并复制。",
+          "粘贴到这里，保存后重新加载应用。"
+        ]
+      }
+    ]
   }
 }

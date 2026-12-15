@@ -1,65 +1,201 @@
-import { useCallback, useEffect, useState } from 'react'
-import { Badge, Button, Card } from './components/ui'
-import { MediaToolsPanel } from './components/MediaToolsPanel'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { api, ApiError, errorText, type Entry, type Lang, type Status } from './api'
+import { Segmented, SpeakButton } from './controls'
+import { Icon, Logo } from './icons'
+import { guessLang, keyHelp, langs, longName, shortName } from './language'
+import { Favorites, History } from './Lists'
+import { usePrefs } from './prefs'
+import { Sentence, Word } from './Result'
+import { Settings } from './Settings'
+import { useSpeech } from './useSpeech'
 
-function message(error: unknown) {
-  return error instanceof window.panda.PlatformError ? `${error.message} (${error.code})` : '读取项目时发生错误，请重试。'
-}
+type View = 'main' | 'history' | 'favorites' | 'settings'
+const maxLength = 1000
 
 export default function App() {
-  const [context, setContext] = useState<Panda.ProjectContext>()
-  const [tableCount, setTableCount] = useState<number>()
-  const [error, setError] = useState('')
-  const [loading, setLoading] = useState(true)
-  const [updated, setUpdated] = useState(false)
+  const [prefs, setPrefs] = usePrefs()
+  const [view, setView] = useState<View>('main')
+  const [status, setStatus] = useState<Status>()
+  const [text, setText] = useState('')
+  const [source, setSource] = useState<Lang | 'auto'>(prefs.autoDetect ? 'auto' : 'zh')
+  const [target, setTarget] = useState<Lang>(prefs.target)
+  const [entry, setEntry] = useState<Entry>()
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<unknown>()
+  const pending = useRef<AbortController>(null)
+  const input = useRef<HTMLTextAreaElement>(null)
+  const speech = useSpeech(prefs.speed, setError)
 
-  const refresh = useCallback(async () => {
-    setLoading(true)
-    try {
-      const current = await window.panda.context.get()
-      const schema = await window.panda.db.schema()
-      setContext(current)
-      setTableCount(schema.tables.length)
-      setError('')
-      document.title = current.name
-    } catch (cause) { setError(message(cause)) }
-    finally { setLoading(false) }
-  }, [])
+  const loadStatus = useCallback(() => { api.status().then(setStatus, setError) }, [])
+  useEffect(loadStatus, [loadStatus])
 
+  useLayoutEffect(() => {
+    if (view !== 'main' || !input.current) return
+    input.current.style.height = 'auto'
+    input.current.style.height = `${Math.min(input.current.scrollHeight, 160)}px`
+  }, [text, view])
+  useEffect(() => { if (view === 'main') input.current?.focus() }, [view])
+
+  const go = useCallback((next: View) => {
+    speech.stop()
+    setError(undefined)
+    setView(next)
+  }, [speech.stop])
   useEffect(() => {
-    void refresh()
-    return window.panda.db.subscribe(event => {
-      if (event.type === 'data.changed') void refresh()
-      if (event.type === 'project.updated') setUpdated(true)
-      if (event.type === 'error') setError(message(event.error))
-    })
-  }, [refresh])
+    const onKey = (event: globalThis.KeyboardEvent) => { if (event.key === 'Escape' && !event.isComposing && view !== 'main') go('main') }
+    addEventListener('keydown', onKey)
+    return () => removeEventListener('keydown', onKey)
+  }, [view, go])
 
-  return <main className="page">
-    <header className="topbar">
-      <div className="wordmark"><span className="project-mark" aria-hidden="true">▧</span><span>{context?.name ?? '我的项目'}</span></div>
-      <Badge>{loading ? '连接中' : error ? '需要连接' : '本地已连接'}</Badge>
-    </header>
+  const cancel = () => {
+    pending.current?.abort()
+    pending.current = null
+    setBusy(false)
+  }
 
-    {updated && <div className="notice" role="status"><span>新的网页已准备好，当前页面会继续保留。</span><Button onClick={() => window.location.reload()}>重新加载</Button></div>}
-    {error && <div className="notice error" role="alert"><span>{error}</span><Button onClick={() => void refresh()} disabled={loading}>重新连接</Button></div>}
+  const run = async (value: string, from: Lang | 'auto', to: Lang) => {
+    const clean = value.trim()
+    if (!clean) return
+    cancel()
+    speech.stop()
+    const request = pending.current = new AbortController()
+    setBusy(true)
+    setError(undefined)
+    try {
+      const reply = await api.translate(clean, from === 'auto' ? null : from, to, request.signal)
+      if (request.signal.aborted) return
+      setEntry(reply.entry)
+    } catch (cause) {
+      if (request.signal.aborted) return
+      setEntry(undefined)
+      setError(cause)
+    }
+    pending.current = null
+    setBusy(false)
+  }
 
-    <section className="hero">
-      <p className="eyebrow">YOUR LOCAL SPACE</p>
-      <h1>从一个想法开始。</h1>
-      <p className="intro">学习计划、家庭资料，或日常的小工具。<br />把你的想法告诉你的 AI 工具，让这个应用变成你需要的样子。</p>
-    </section>
+  const edit = (value: string) => {
+    cancel()
+    setText(value)
+    setEntry(undefined)
+    setError(undefined)
+  }
 
-    <div className="cards">
-      <Card><span className="step">01</span><h2>告诉你的 AI 工具怎么改</h2><p>回到熊猫小抽屉，点「告诉你的 AI 工具怎么改」（按钮上显示的是你选的工具名）。AI 会先读懂这个应用，再问你想怎么改。</p></Card>
-      <Card><span className="step">02</span><h2>随时打开，继续使用</h2><p>这里是你的初始应用。以后添加的功能也可以在桌面或浏览器使用，AI 关闭后仍能运行，数据保存在本机。</p></Card>
-    </div>
+  const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    // keyCode 229 covers WebKit, where the Enter that confirms an input-method candidate arrives after composition ends.
+    if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing || event.keyCode === 229) return
+    event.preventDefault()
+    if (!busy) void run(text, source, target)
+  }
 
-    <MediaToolsPanel context={context} />
+  const chooseSource = (next: Lang | 'auto') => {
+    const to = next === target ? langs.find(lang => lang !== next)! : target
+    setSource(next)
+    setTarget(to)
+    if (entry || busy) void run(text, next, to)
+  }
 
-    <footer className="footer">
-      <span>{tableCount === undefined ? '等待读取项目数据' : tableCount === 0 ? '新项目 · 暂无业务数据表' : `已连接 · ${tableCount} 张业务数据表`}</span>
-      <Button className="quiet" onClick={() => void refresh()} disabled={loading}>刷新连接</Button>
-    </footer>
-  </main>
+  const chooseTarget = (next: Lang) => {
+    const from = source === next ? 'auto' : source
+    const usable = from === 'auto' && !prefs.autoDetect ? target : from
+    setTarget(next)
+    setSource(usable)
+    // A dictionary entry already holds every language, so it is only reordered.
+    if ((entry?.kind === 'sentence' && entry.target !== next) || busy) void run(text, usable, next)
+  }
+
+  const swap = () => {
+    const from = entry?.source ?? (source === 'auto' ? guessLang(text) : source) ?? (target === 'zh' ? 'en' : 'zh')
+    const to = entry?.kind === 'sentence' ? entry.target : target
+    if (from === to) return
+    const value = entry?.kind === 'sentence' ? entry.result.translation : entry?.result.translations[to]?.[0]?.text
+    setSource(prefs.autoDetect ? 'auto' : to)
+    setTarget(from)
+    if (!value) return
+    edit(value)
+    void run(value, to, from)
+  }
+
+  const open = (chosen: Entry) => {
+    cancel()
+    setText(chosen.text)
+    setEntry(chosen)
+    setSource(prefs.autoDetect ? 'auto' : chosen.source)
+    if (chosen.kind === 'sentence' || target === chosen.source) setTarget(chosen.target)
+    go('main')
+  }
+
+  const toggleFavorite = async (item: Entry) => {
+    try {
+      const { entry: saved } = await api.setFavorite(item.id, !item.favorite)
+      setEntry(current => (current?.id === saved.id ? saved : current))
+    } catch (cause) { setError(cause) }
+  }
+
+  // Cleared entries no longer exist, so the result still on screen must not offer to save them.
+  const onCleared = () => setEntry(current => (current?.favorite ? current : undefined))
+
+  const guessed = entry?.source ?? guessLang(text)
+  const count = [...text.trim()].length
+  const note = busy ? '正在翻译…' : entry ? (entry.kind === 'word' ? '识别为单词 · 显示词典释义' : `句子 · ${count} 字`) : count ? `${count} 字` : 'Shift + ↵ 换行'
+  const missingKey = error instanceof ApiError && ['DEEPSEEK_KEY_MISSING', 'FISH_KEY_MISSING'].includes(error.code)
+  const switched = entry?.kind === 'sentence' && entry.target !== target
+
+  return <div className="app">
+    {view === 'settings'
+      ? <header className="bar settings-bar"><button type="button" className="icon-button" aria-label="返回" onClick={() => go('main')}><Icon name="back" size={18} /></button><h1>设置</h1></header>
+      : <header className="bar">
+        <button type="button" className="brand" onClick={() => go('main')}><Logo />抽屉小词典</button>
+        <nav>{([['history', 'clock', '历史记录'], ['favorites', 'star', '收藏夹'], ['settings', 'gear', '设置']] as const).map(([name, icon, label]) =>
+          <button key={name} type="button" className="icon-button" aria-label={label} title={label} aria-current={view === name ? 'page' : undefined}
+            onClick={() => go(view === name ? 'main' : name)}><Icon name={icon} size={18} /></button>)}</nav>
+      </header>}
+    <main key={view}>
+      {view === 'main' && <>
+        <div className="row languages">
+          <label className="select boxed source"><span>{source === 'auto' ? <>自动{guessed && <> · <b>{longName[guessed]}</b></>}</> : <b>{longName[source]}</b>}</span><Icon name="down" size={12} />
+            <select aria-label="原文语言" value={source} onChange={event => chooseSource(event.target.value as Lang | 'auto')}>
+              {prefs.autoDetect && <option value="auto">自动识别</option>}
+              {langs.map(lang => <option key={lang} value={lang}>{longName[lang]}</option>)}
+            </select></label>
+          <button type="button" className="icon-button" aria-label="交换语言" title="交换语言" onClick={swap}><Icon name="swap" /></button>
+          <Segmented strong label="目标语言" value={target} options={langs.map(lang => [lang, shortName[lang]] as const)} onChange={chooseTarget} />
+        </div>
+        <div className="input-box">
+          <textarea ref={input} rows={1} aria-label="输入文字或单词" placeholder="输入一句话或一个词" maxLength={maxLength} value={text}
+            onChange={event => edit(event.target.value)} onKeyDown={onKeyDown} />
+          <div className="row spread">
+            <span className="hint" role="status">{note}</span>
+            <div className="row tight">
+              <SpeakButton speech={speech} id="source" text={text.trim()} label="朗读原文" size={16} />
+              <button type="button" className="icon-button" aria-label="清空" disabled={!text} onClick={() => { speech.stop(); edit(''); input.current?.focus() }}><Icon name="close" /></button>
+              <button type="button" className="go" disabled={!count || busy} onClick={() => void run(text, source, target)}>↵ 翻译</button>
+            </div>
+          </div>
+        </div>
+      </>}
+      {error !== undefined && <div className="card notice" role="alert">
+        <p>{errorText(error)}</p>
+        {missingKey && <p className="hint">{keyHelp}</p>}
+      </div>}
+      {view === 'main' && <>
+        {busy && <div className="card tinted loading" aria-hidden="true"><span /><span /><span /></div>}
+        {!busy && switched && <p className="help">原文就是{longName[target]}，已改为译成{longName[entry.target]}。</p>}
+        {!busy && entry?.kind === 'sentence' && <Sentence key={entry.id} entry={entry} speech={speech} showReading={prefs.showReading} onFavorite={() => void toggleFavorite(entry)} onError={setError} />}
+        {!busy && entry?.kind === 'word' && <Word entry={entry} target={target} speech={speech} showReading={prefs.showReading} onFavorite={() => void toggleFavorite(entry)} />}
+        {!busy && !entry && error === undefined && status && !status.deepseek && <div className="card notice">
+          <p>先填好 Key 就能用了</p>
+          <p className="hint">需要 DeepSeek Key（翻译）和 Fish Audio Key（朗读）。{keyHelp}</p>
+        </div>}
+      </>}
+      {view === 'history' && <History onOpen={open} onError={setError} onFavorite={toggleFavorite} onCleared={onCleared} />}
+      {view === 'favorites' && <Favorites onOpen={open} onError={setError} speech={speech} showReading={prefs.showReading} />}
+      {view === 'settings' && <Settings prefs={prefs} status={status} setStatus={setStatus} onError={setError} onCleared={onCleared} setPrefs={change => {
+        setPrefs(change)
+        if (change.target) { setTarget(change.target); if (source === change.target) setSource(prefs.autoDetect ? 'auto' : langs.find(lang => lang !== change.target)!) }
+        if (change.autoDetect === true) setSource('auto')
+        if (change.autoDetect === false && source === 'auto') setSource(target === 'zh' ? 'en' : 'zh')
+      }} />}
+    </main>
+  </div>
 }
