@@ -14,8 +14,8 @@
 
 | 配置 | 用途 | 服务和模型（已内置） |
 | --- | --- | --- |
-| DeepSeek Key | 翻译和词典，必需 | `api.deepseek.com`，`deepseek-flash`，关闭思考模式 |
-| Fish Audio Key | 朗读，可不填 | `api.fish.audio`，免费模型 `s3-pro-free` |
+| DeepSeek Key | 必填，用于翻译和词典 | `api.deepseek.com`，`deepseek-flash`，关闭思考模式 |
+| Fish Audio Key | 选填，用于朗读 | `api.fish.audio`，免费模型 `s3-pro-free` |
 
 DeepSeek 按用量从你的账户扣费。`s3-pro-free` 在 Fish Audio 的合理使用范围内免费。
 

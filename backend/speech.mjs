@@ -45,7 +45,7 @@ export async function speak(text, speed, clientSignal) {
     return cached
   }
   const key = process.env.FISH_API_KEY?.trim()
-  if (!key) throw new AppError(400, 'FISH_KEY_MISSING', '还没有填写 Fish Audio Key，暂时不能朗读。')
+  if (!key) throw new AppError(400, 'FISH_KEY_MISSING', '朗读需要 Fish Audio Key（选填），现在还没有填写。翻译不受影响。')
   const audio = await callProvider(service, 60, clientSignal, async signal => {
     const response = await fetch(endpoint, {
       method: 'POST',

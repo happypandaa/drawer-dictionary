@@ -46,9 +46,9 @@
         "name": "DEEPSEEK_API_KEY",
         "label": "DeepSeek Key",
         "type": "string",
-        "required": false,
+        "required": true,
         "secret": true,
-        "description": "用于翻译、词典释义、读音和例句。输入的文字会发送给 DeepSeek，按它的价格从你的账户扣费。",
+        "description": "必填。用于翻译、词典释义、读音和例句。输入的文字会发送给 DeepSeek，按它的价格从你的账户扣费。",
         "helpUrl": "https://platform.deepseek.com/api_keys",
         "howToGet": [
           "打开 platform.deepseek.com 并登录。",
@@ -62,7 +62,7 @@
         "type": "string",
         "required": false,
         "secret": true,
-        "description": "用于朗读，固定使用免费模型 s3-pro-free。要朗读的文字会发送给 Fish Audio。不填也能翻译，只是不能朗读。",
+        "description": "选填，不填也能翻译，只是不能朗读。固定使用免费模型 s3-pro-free，要朗读的文字会发送给 Fish Audio。",
         "helpUrl": "https://fish.audio/app/api-keys/",
         "howToGet": [
           "打开 fish.audio 并登录。",

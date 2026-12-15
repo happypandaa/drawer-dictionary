@@ -26,6 +26,9 @@ export default function App() {
   const input = useRef<HTMLTextAreaElement>(null)
   const speech = useSpeech(prefs.speed, setError)
 
+  // Speech can be started from far down the page, while messages appear at the top.
+  useEffect(() => { if (error !== undefined) document.querySelector('main')?.scrollTo({ top: 0 }) }, [error])
+
   const loadStatus = useCallback(() => { api.status().then(setStatus, setError) }, [])
   useEffect(loadStatus, [loadStatus])
 
@@ -185,7 +188,7 @@ export default function App() {
         {!busy && entry?.kind === 'word' && <Word entry={entry} target={target} speech={speech} showReading={prefs.showReading} onFavorite={() => void toggleFavorite(entry)} />}
         {!busy && !entry && error === undefined && status && !status.deepseek && <div className="card notice">
           <p>先填好 Key 就能用了</p>
-          <p className="hint">需要 DeepSeek Key（翻译）和 Fish Audio Key（朗读）。{keyHelp}</p>
+          <p className="hint">DeepSeek Key 必填，用于翻译。Fish Audio Key 选填，填了才能朗读。{keyHelp}</p>
         </div>}
       </>}
       {view === 'history' && <History onOpen={open} onError={setError} onFavorite={toggleFavorite} onCleared={onCleared} />}

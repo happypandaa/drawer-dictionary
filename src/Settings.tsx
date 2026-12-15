@@ -41,8 +41,8 @@ export function Settings({ prefs, setPrefs, status, setStatus, onError, onCleare
     </div>
     <h2>AI 服务</h2>
     <div className="card list">
-      <Row name="DeepSeek" note="翻译和词典">{status && <KeyState ready={status.deepseek} />}</Row>
-      <Row name="Fish Audio" note="朗读，使用免费模型">{status && <KeyState ready={status.fish} />}</Row>
+      <Row name="DeepSeek" note="必填，用于翻译和词典">{status && <KeyState ready={status.deepseek} />}</Row>
+      <Row name="Fish Audio" note="选填，用于朗读（免费模型）">{status && <KeyState ready={status.fish} />}</Row>
     </div>
     <p className="help">{keyHelp}</p>
     <h2>历史记录</h2>
