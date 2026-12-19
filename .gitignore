@@ -1,4 +1,6 @@
 node_modules/
-dist/
+# 平台使用 package-lock.json，本机 pnpm 安装生成的锁文件不随应用分发。
+/pnpm-lock.yaml
+/dist/.gitkeep
 # To include file data in Git, remove the data/ line below.
 data/

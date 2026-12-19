@@ -2,12 +2,19 @@
 
 网页是 React + Vite，源码在 `src/`，构建到 `dist/`。后台是没有依赖的 Node 24 程序，在 `backend/`，不需要构建。
 
+## 网页构建与提交
+
+公开仓库随源码提交完整的 `dist/`，让从 GitHub 或 Gitee 添加的用户直接使用网页。保留 `panda.json` 里的 `development.build` 和根目录的 `package-lock.json`，供平台按需构建。
+
+修改网页源码或 `public/` 后，使用 Node 24 重新构建。
+
 ```sh
-npm ci
-npm run build
+pnpm install
+pnpm run build
+git add -A -- dist/
 ```
 
-改完后用平台的 `app reload` 或窗口上的「重新加载」生效。
+检查 `dist/index.html` 引用的脚本、样式和图标都在提交中，连同源码一起提交，并移除被替换的旧文件。不要提交 `node_modules/` 或 `data/`。本地开发时用平台的 `app reload` 或窗口上的「重新加载」查看效果。
 
 ## 后台
 
